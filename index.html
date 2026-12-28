@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word Bank</title>
+<meta name="description" content="A personal word bank for difficult words: save a word with its meaning, search it, and review it on a schedule so it stays remembered. Works offline.">
+<meta name="theme-color" content="#1f2a5a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf7,#11131c);--ink:light-dark(#191b26,#eeeef4);--soft:light-dark(#5e6072,#a9abbd);
+--navy:light-dark(#1f2a5a,#8ea0ff);--gold:light-dark(#b07a12,#e2b04a);--line:light-dark(#e5e2da,#272a3a);
+--card:light-dark(#ffffff,#1a1d2a);--chip:light-dark(#f1eee6,#232637);--good:light-dark(#1d7a46,#4cc583);--bad:light-dark(#b0322a,#ff7b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.serif{font-family:Georgia,"Noto Serif","Times New Roman",serif}
+header{background:#1f2a5a;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px;max-width:720px;margin:auto}
+h1{font:700 24px/1.1 Georgia,"Noto Serif",serif;margin:0;flex:1}
+h1 small{display:block;font:500 13px/1.3 system-ui,sans-serif;opacity:.8;margin-top:3px}
+.ib{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:12px;min-width:44px;height:44px;padding:0 12px;font-weight:600}
+.search{max-width:720px;margin:12px auto 0;position:relative}
+.search input{width:100%;height:48px;border-radius:14px;border:0;padding:0 44px 0 16px;font-size:17px;background:#fff;color:#191b26}
+.search button{position:absolute;right:2px;top:2px;border:0;background:none;width:44px;height:44px;color:#5e6072;font-size:22px}
+main{max-width:720px;margin:auto;padding:14px 16px 24px}
+.hidden{display:none!important}
+h2{font:700 21px/1.2 Georgia,"Noto Serif",serif;margin:6px 0 10px}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:40px;padding:0 14px;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:light-dark(#fff,#11131c)}
+.count{color:var(--soft);font-size:14px;margin:0 0 4px}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px}
+.w{font:700 19px/1.25 Georgia,"Noto Serif",serif;color:var(--navy)}
+.pos{font-style:italic;color:var(--soft);font-size:14px;margin-left:6px;font-weight:400;font-family:system-ui,sans-serif}
+.m{color:var(--soft);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.letter{font:700 14px/1 system-ui;color:var(--gold);letter-spacing:.08em;padding:16px 2px 4px;border-bottom:1px solid var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.wotd{margin-bottom:14px}
+.wotd .lab{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.due{display:flex;align-items:center;gap:12px;margin-bottom:14px;background:var(--navy);color:light-dark(#fff,#11131c);border:0;border-radius:18px;padding:14px 16px;width:100%;text-align:left}
+.due b{font-size:28px;line-height:1}
+.due span{flex:1}
+.btn{border:0;border-radius:14px;min-height:48px;padding:0 18px;font-weight:700;background:var(--navy);color:light-dark(#fff,#11131c)}
+.btn.alt{background:var(--chip);color:var(--ink)}
+.btn.good{background:var(--good);color:#fff}.btn.bad{background:var(--bad);color:#fff}
+.btn.wide{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+label .opt{font-weight:400;color:var(--soft)}
+input[type=text],textarea,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:17px}
+textarea{min-height:92px;resize:vertical}
+.hint{font-size:14px;color:var(--soft);margin:6px 0 0}
+.detail .word{font:700 34px/1.15 Georgia,"Noto Serif",serif;color:var(--navy);margin:4px 0 2px;overflow-wrap:anywhere}
+.detail .say{display:flex;align-items:center;gap:10px;color:var(--soft)}
+.sec{margin-top:18px}
+.sec h3{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:0 0 4px}
+.sec p{margin:0;white-space:pre-wrap}
+.ex{font-style:italic;border-left:3px solid var(--gold);padding-left:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:14px}
+.meter{display:flex;gap:4px;margin-top:4px}.meter i{width:22px;height:8px;border-radius:4px;background:var(--line)}.meter i.on{background:var(--good)}
+.flash{min-height:300px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.flash .word{font:700 36px/1.15 Georgia,"Noto Serif",serif;color:var(--navy);overflow-wrap:anywhere}
+.flash .q{font-size:20px;line-height:1.45}
+.flash .ans{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;text-align:left}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:4px 0 14px}.prog i{display:block;height:100%;background:var(--gold)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav .in{display:flex;max-width:720px;width:100%}
+nav button{flex:1;background:none;border:0;min-height:62px;font-size:13px;font-weight:600;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--navy)}
+nav .add{flex:none;width:64px}
+nav .add span{width:52px;height:52px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;margin-top:-18px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.empty{text-align:center;color:var(--soft);padding:36px 10px}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#191b26;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stats b{display:block;font-size:24px;color:var(--navy)}
+.stats span{font-size:13px;color:var(--soft)}
+.more .card{margin-bottom:12px}
+.more p{margin:4px 0 12px;color:var(--soft);font-size:15px}
+.dupe{color:var(--bad);font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <button class="ib hidden" id="back" aria-label="Back">←</button>
+  <h1 id="title">Word Bank<small id="sub">Words worth keeping</small></h1>
+  <button class="ib hidden" id="editBtn">Edit</button>
+ </div>
+ <div class="search" id="searchBox"><input id="q" type="search" placeholder="Search a word or meaning" autocomplete="off" aria-label="Search words"><button id="clr" aria-label="Clear search" class="hidden">×</button></div>
+</header>
+
+<main>
+ <!-- WORDS -->
+ <section id="v-words">
+  <button class="due" id="dueBox"><b id="dueN">0</b><span id="dueT">words to review today</span><span aria-hidden="true">›</span></button>
+  <div class="card wotd" id="wotd"></div>
+  <div class="tabs" role="group" aria-label="Show">
+   <button data-f="all" aria-pressed="true">All</button>
+   <button data-f="new">Newest</button>
+   <button data-f="weak">Still learning</button>
+   <button data-f="known">Mastered</button>
+   <button data-f="star">Starred</button>
+  </div>
+  <p class="count" id="count"></p>
+  <ul class="list" id="list"></ul>
+ </section>
+
+ <!-- DETAIL -->
+ <section id="v-detail" class="hidden detail"></section>
+
+ <!-- ADD / EDIT -->
+ <section id="v-add" class="hidden">
+  <form id="form" autocomplete="off">
+   <label for="f-word">Word or phrase</label>
+   <input type="text" id="f-word" required autocapitalize="none" placeholder="e.g. perfunctory">
+   <div class="dupe hidden" id="dupe"></div>
+   <label for="f-mean">Meaning <span class="opt">(in your own words works best)</span></label>
+   <textarea id="f-mean" required placeholder="What it means, the way you would explain it to a teacher"></textarea>
+   <label for="f-ex">Sentence <span class="opt">(optional)</span></label>
+   <textarea id="f-ex" placeholder="The sentence where you met it, or one you make up"></textarea>
+   <div class="row">
+    <div><label for="f-pos">Kind of word <span class="opt">(optional)</span></label>
+     <select id="f-pos"><option value=""></option><option>noun</option><option>verb</option><option>adjective</option><option>adverb</option><option>phrase</option><option>idiom</option><option>Latin phrase</option><option>acronym</option></select></div>
+    <div><label for="f-say">Sounds like <span class="opt">(optional)</span></label>
+     <input type="text" id="f-say" placeholder="per-FUNK-tuh-ree"></div>
+   </div>
+   <label for="f-src">Where I found it <span class="opt">(optional)</span></label>
+   <input type="text" id="f-src" placeholder="e.g. DM 473 s.2026, a news article, a meeting">
+   <label for="f-syn">Similar words <span class="opt">(optional)</span></label>
+   <input type="text" id="f-syn" placeholder="e.g. routine, half-hearted">
+   <label for="f-tags">Tags <span class="opt">(optional, separate with commas)</span></label>
+   <input type="text" id="f-tags" placeholder="e.g. memo language, legal" list="taglist">
+   <datalist id="taglist"></datalist>
+   <div class="row" style="margin-top:22px"><button type="button" class="btn alt" id="cancel">Cancel</button><button class="btn" id="saveBtn">Save word</button></div>
+   <div style="margin-top:28px" class="hidden" id="delWrap"><button type="button" class="btn alt wide" id="delBtn" style="color:var(--bad)">Delete this word</button></div>
+  </form>
+ </section>
+
+ <!-- REVIEW -->
+ <section id="v-review" class="hidden"></section>
+
+ <!-- MORE -->
+ <section id="v-more" class="hidden more">
+  <div class="stats" id="stats"></div>
+  <div class="card"><h2>Back up your words</h2>
+   <p>Your words live only on this phone. Save a backup file now and then (to Google Drive or Messenger), so a lost phone or a cleared browser does not take them away.</p>
+   <div class="row"><button class="btn" id="exp">Save backup</button><button class="btn alt" id="impB">Restore</button></div>
+   <input type="file" id="impF" accept=".json,application/json" class="hidden">
+   <p class="hint" id="lastBk"></p>
+  </div>
+  <div class="card"><h2>Review settings</h2>
+   <label for="s-n">Words per review session</label>
+   <select id="s-n"><option>10</option><option>15</option><option>20</option><option>30</option><option value="999">All due words</option></select>
+   <label for="s-mode">Quiz me by</label>
+   <select id="s-mode"><option value="w">Showing the word, I recall the meaning</option><option value="m">Showing the meaning, I recall the word</option><option value="mix">Mixing both</option></select>
+   <label for="s-theme">Look</label>
+   <select id="s-theme"><option value="">Follow the phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  </div>
+  <div class="card"><h2>Starter words</h2>
+   <p>The app came with sample words tagged “starter”. Keep the ones you like and remove the rest.</p>
+   <button class="btn alt wide" id="rmStarter">Remove starter words I never reviewed</button>
+  </div>
+  <div class="card"><h2>How it helps you remember</h2>
+   <p>Each word climbs 6 steps. When you recall it, the next review comes later: 1, 3, 7, 14, 30, then 60 days. When you forget it, it goes back to step 1 and returns tomorrow. A word on step 6 counts as mastered. Five minutes a day is enough.</p>
+  </div>
+ </section>
+</main>
+
+<nav><div class="in">
+ <button data-v="words" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Words</button>
+ <button data-v="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 12l3 3 5-6"/></svg>Review</button>
+ <button data-v="add" class="add" aria-label="Add a word"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg></span></button>
+ <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>More</button>
+</div></nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const KEY='wordbank.v1', SKEY='wordbank.settings.v1';
+const STEPS=[0,1,3,7,14,30,60]; // days after a correct recall, by box
+const DAY=864e5;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const norm=s=>String(s||'').trim().toLowerCase();
+
+const STARTER=[
+["promulgate","verb","To make a rule or law officially known and in force, usually by publishing it.","The Department promulgated the new guidelines through an order.",["memo language"]],
+["pursuant to","phrase","In keeping with; as required or allowed by (a law, order or rule).","Pursuant to the memorandum, school heads shall submit the report.",["memo language"]],
+["in lieu of","phrase","Instead of; in place of.","A certification may be submitted in lieu of the original receipt.",["memo language"]],
+["commensurate","adjective","Matching in size, amount or degree; in proper proportion.","Pay should be commensurate with the work done.",["memo language"]],
+["proviso","noun","A condition attached to an agreement or rule; a clause that begins “provided that”.","The request was approved with the proviso that classes are not disrupted.",["memo language","legal"]],
+["ad interim","Latin phrase","For the meantime; temporary until a permanent arrangement is made.","She was named officer-in-charge ad interim.",["Latin","legal"]],
+["sine qua non","Latin phrase","An essential condition; something that is absolutely needed.","Regular attendance is a sine qua non of learning.",["Latin"]],
+["nota bene","Latin phrase","“Note well”; used to call attention to something important (written N.B.).","N.B. Late submissions will not be accepted.",["Latin"]],
+["expedite","verb","To make something happen sooner or more quickly.","Please expedite the release of the forms.",["memo language"]],
+["cognizant","adjective","Aware of something; having knowledge of it.","School heads should be cognizant of the deadlines.",[]],
+["efficacy","noun","The ability to produce the result that was intended.","We measured the efficacy of the reading program.",[]],
+["ameliorate","verb","To make a bad situation better or more bearable.","Feeding programs help ameliorate malnutrition.",[]],
+["exacerbate","verb","To make a problem or bad situation worse.","Absences exacerbate learning gaps.",[]],
+["salient","adjective","Most noticeable or important.","Here are the salient points of the order.",[]],
+["perfunctory","adjective","Done only because it must be done, without real care or interest.","He gave the forms a perfunctory glance.",[]],
+["ubiquitous","adjective","Found everywhere; very common.","Cellphones are ubiquitous even in remote barangays.",[]],
+["paradigm","noun","A model or typical pattern of how something is done or understood.","The pandemic caused a paradigm shift in teaching.",[]],
+["pedagogy","noun","The method and practice of teaching.","Good pedagogy starts from what learners already know.",["education"]],
+["andragogy","noun","The method and practice of teaching adults.","Teacher trainings should follow andragogy, not pedagogy.",["education"]],
+["heuristic","adjective","Helping a person learn or discover things for themselves, often by trial and rule of thumb.","Teachers used a heuristic approach to problem solving.",["education"]],
+["recalcitrant","adjective","Stubbornly refusing to obey rules or authority.","A few recalcitrant contractors ignored the deadline.",[]],
+["magnanimous","adjective","Generous and forgiving, especially toward a rival or someone less powerful.","She was magnanimous in victory.",[]],
+["ephemeral","adjective","Lasting a very short time.","Fame on social media is often ephemeral.",[]],
+["juxtapose","verb","To place two things side by side to compare or contrast them.","The report juxtaposes last year's scores with this year's.",[]],
+["tenuous","adjective","Very weak or slight; not firmly based.","The link between the two events is tenuous.",[]],
+["obfuscate","verb","To make something unclear or hard to understand, often on purpose.","Long words can obfuscate a simple message.",[]],
+["superfluous","adjective","More than is needed; unnecessary.","Remove superfluous words from the memo.",[]],
+["prerogative","noun","A right or privilege that belongs to a person because of their position.","Assigning advisers is the school head's prerogative.",[]],
+["laconic","adjective","Using very few words.","His laconic reply was simply “Noted.”",[]],
+["oblivious","adjective","Not aware of what is happening around you.","He was oblivious to the rain while reading.",[]],
+["hifalutin","adjective","(informal) Pompous or pretentious; trying too hard to sound important.","Skip the hifalutin words and say it plainly.",[]]
+];
+
+let words=load(KEY,null), S=Object.assign({n:'15',mode:'w',theme:'',lastBackup:0,wotd:null},load(SKEY,{}));
+if(!Array.isArray(words)){words=STARTER.map(([w,p,m,e,t],i)=>({id:uid()+i,word:w,pos:p,mean:m,ex:e,say:'',src:'',syn:'',tags:['starter',...t],box:0,due:today()+Math.floor(i/5)*DAY,added:Date.now()-i*1000,seen:0,right:0,star:false}));save()}
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(words))}catch{toast('Could not save on this phone')}}
+function saveS(){try{localStorage.setItem(SKEY,JSON.stringify(S))}catch{}}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+document.documentElement.dataset.theme=S.theme;
+
+let view='words',filter='all',cur=null,editing=null,hist=[];
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+const dueList=()=>words.filter(w=>w.due<=Date.now());
+const byWord=(a,b)=>a.word.localeCompare(b.word,'en',{sensitivity:'base'});
+
+function show(v,opts={}){
+ if(!opts.back&&view!==v){hist.push([view,cur]);history.pushState({wb:1},'')}
+ view=v;
+ for(const s of document.querySelectorAll('main>section'))s.classList.toggle('hidden',s.id!=='v-'+v);
+ for(const b of document.querySelectorAll('nav button'))b.toggleAttribute('aria-current',b.dataset.v===v),b.dataset.v===v&&b.setAttribute('aria-current','page');
+ $('#searchBox').classList.toggle('hidden',v!=='words');
+ $('#back').classList.toggle('hidden',!(v==='detail'||(v==='add'&&editing)));
+ $('#editBtn').classList.toggle('hidden',v!=='detail');
+ const T={words:['Word Bank','Words worth keeping'],detail:['Word Bank',''],add:[editing?'Edit word':'Add a word','Save it the moment you meet it'],review:['Review','Recall first, then check'],more:['More','Backup and settings']}[v];
+ $('#title').innerHTML=esc(T[0])+(T[1]?'<small>'+esc(T[1])+'</small>':'');
+ if(v==='words')renderList();
+ if(v==='detail')renderDetail();
+ if(v==='review')startReview();
+ if(v==='more')renderMore();
+ window.scrollTo(0,0);
+}
+function goBack(){const h=hist.pop();if(!h)return show('words',{back:1});cur=h[1];if(h[0]==='add')editing=null;show(h[0]==='review'?'words':h[0],{back:1})}
+
+/* ---------- list ---------- */
+function renderList(){
+ const q=norm($('#q').value);$('#clr').classList.toggle('hidden',!q);
+ const d=dueList().length;$('#dueN').textContent=d;$('#dueT').textContent=d===1?'word to review today':d?'words to review today':'All caught up. Nothing due today.';
+ renderWotd(q);
+ let L=words.slice();
+ if(q)L=L.filter(w=>[w.word,w.mean,w.ex,w.syn,w.src,(w.tags||[]).join(' ')].some(x=>norm(x).includes(q)));
+ if(filter==='weak')L=L.filter(w=>w.box<6);
+ if(filter==='known')L=L.filter(w=>w.box>=6);
+ if(filter==='star')L=L.filter(w=>w.star);
+ if(filter==='new')L.sort((a,b)=>b.added-a.added);else L.sort(byWord);
+ if(q)L.sort((a,b)=>(norm(b.word).startsWith(q)-norm(a.word).startsWith(q))||byWord(a,b));
+ $('#count').textContent=L.length+(L.length===1?' word':' words')+(q?' found':'');
+ let h='',last='';
+ for(const w of L){
+  if(filter!=='new'&&!q){const c=(w.word[0]||'#').toUpperCase();if(c!==last){h+='<li class="letter" aria-hidden="true">'+esc(c)+'</li>';last=c}}
+  h+='<li><button data-id="'+w.id+'"><span class="w">'+esc(w.word)+(w.star?' ★':'')+'</span>'+(w.pos?'<span class="pos">'+esc(w.pos)+'</span>':'')+'<span class="m">'+esc(w.mean)+'</span></button></li>';
+ }
+ $('#list').innerHTML=h||'<li class="empty">'+(q?'No word matches “'+esc($('#q').value)+'”.<br><br><button class="btn" id="addQ">Add “'+esc($('#q').value.trim())+'”</button>':'Nothing here yet.')+'</li>';
+}
+function renderWotd(q){
+ const el=$('#wotd');if(q||!words.length){el.classList.add('hidden');return}el.classList.remove('hidden');
+ const t=today();if(!S.wotd||S.wotd.d!==t||!words.find(w=>w.id===S.wotd.id)){const pool=words.filter(w=>w.box<6);const p=(pool.length?pool:words);S.wotd={d:t,id:p[Math.floor(Math.random()*p.length)].id};saveS()}
+ const w=words.find(x=>x.id===S.wotd.id);
+ el.innerHTML='<div class="lab">Word of the day</div><button data-id="'+w.id+'" style="all:unset;cursor:pointer;display:block"><div class="w" style="font-size:24px;margin-top:4px">'+esc(w.word)+'</div><div>'+esc(w.mean)+'</div></button>';
+}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){cur=b.dataset.id;show('detail')}if(e.target.id==='addQ')openAdd(null,$('#q').value.trim())});
+$('#wotd').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b){cur=b.dataset.id;show('detail')}});
+$('#q').addEventListener('input',renderList);
+$('#clr').onclick=()=>{$('#q').value='';renderList();$('#q').focus()};
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{filter=b.dataset.f;for(const x of document.querySelectorAll('.tabs button'))x.setAttribute('aria-pressed',x===b);renderList()};
+$('#dueBox').onclick=()=>show('review');
+
+/* ---------- detail ---------- */
+function speak(t){if(!('speechSynthesis' in window))return toast('This phone cannot read words aloud');speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}
+function meter(b){let h='<div class="meter" aria-label="Step '+Math.min(b,6)+' of 6">';for(let i=1;i<=6;i++)h+='<i class="'+(i<=b?'on':'')+'"></i>';return h+'</div>'}
+function when(ts){const d=Math.round((ts-today())/DAY);return d<=0?'today':d===1?'tomorrow':'in '+d+' days'}
+function renderDetail(){
+ const w=words.find(x=>x.id===cur);if(!w)return show('words',{back:1});
+ let h='<div class="word">'+esc(w.word)+'</div><div class="say">'+(w.pos?'<i>'+esc(w.pos)+'</i>':'')+(w.say?'<span>/'+esc(w.say)+'/</span>':'')+'<button class="btn alt" id="spk" style="min-height:40px;padding:0 12px" aria-label="Say it aloud">🔊 Hear it</button><button class="btn alt" id="star" style="min-height:40px;padding:0 12px" aria-pressed="'+!!w.star+'">'+(w.star?'★ Starred':'☆ Star')+'</button></div>';
+ h+='<div class="sec"><h3>Meaning</h3><p>'+esc(w.mean)+'</p></div>';
+ if(w.ex)h+='<div class="sec"><h3>Sentence</h3><p class="ex">'+esc(w.ex)+'</p></div>';
+ if(w.syn)h+='<div class="sec"><h3>Similar words</h3><p>'+esc(w.syn)+'</p></div>';
+ if(w.src)h+='<div class="sec"><h3>Where I found it</h3><p>'+esc(w.src)+'</p></div>';
+ h+='<div class="sec"><h3>How well I know it</h3>'+meter(w.box)+'<p class="hint">'+(w.box>=6?'Mastered. ':'')+'Next review '+when(w.due)+'. Reviewed '+w.seen+(w.seen===1?' time':' times')+', recalled '+w.right+'.</p></div>';
+ if(w.tags&&w.tags.length)h+='<div class="chips">'+w.tags.map(t=>'<span class="chip">'+esc(t)+'</span>').join('')+'</div>';
+ h+='<p class="hint" style="margin-top:18px">Added '+new Date(w.added).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'})+'</p>';
+ $('#v-detail').innerHTML=h;
+ $('#spk').onclick=()=>speak(w.word);
+ $('#star').onclick=()=>{w.star=!w.star;save();renderDetail()};
+}
+$('#back').onclick=()=>hist.length?history.back():goBack();
+$('#editBtn').onclick=()=>openAdd(cur);
+
+/* ---------- add / edit ---------- */
+const F=k=>$('#f-'+k);
+function openAdd(id,pre=''){
+ editing=id||null;const w=id?words.find(x=>x.id===id):null;
+ F('word').value=w?w.word:pre;F('mean').value=w?w.mean:'';F('ex').value=w?w.ex:'';F('pos').value=w?w.pos:'';F('say').value=w?w.say:'';F('src').value=w?w.src:'';F('syn').value=w?w.syn:'';F('tags').value=w?(w.tags||[]).join(', '):'';
+ $('#delWrap').classList.toggle('hidden',!w);$('#dupe').classList.add('hidden');$('#saveBtn').textContent=w?'Save changes':'Save word';
+ const tags=[...new Set(words.flatMap(x=>x.tags||[]))].sort();$('#taglist').innerHTML=tags.map(t=>'<option value="'+esc(t)+'">').join('');
+ show('add');setTimeout(()=>(pre?F('mean'):F('word')).focus(),50);
+}
+F('word').addEventListener('input',()=>{const v=norm(F('word').value);const d=v&&words.find(x=>norm(x.word)===v&&x.id!==editing);const el=$('#dupe');el.classList.toggle('hidden',!d);if(d)el.innerHTML='You already saved this word. <a href="#" id="seeD">See it</a>',$('#seeD').onclick=e=>{e.preventDefault();cur=d.id;editing=null;show('detail')}});
+$('#form').onsubmit=e=>{
+ e.preventDefault();
+ const o={word:F('word').value.trim(),mean:F('mean').value.trim(),ex:F('ex').value.trim(),pos:F('pos').value,say:F('say').value.trim(),src:F('src').value.trim(),syn:F('syn').value.trim(),tags:F('tags').value.split(',').map(s=>s.trim()).filter(Boolean)};
+ if(!o.word||!o.mean)return toast('Write the word and its meaning');
+ if(editing){const w=words.find(x=>x.id===editing);Object.assign(w,o);cur=w.id}
+ else{const w=Object.assign({id:uid(),box:0,due:today(),added:Date.now(),seen:0,right:0,star:false},o);words.push(w);cur=w.id}
+ save();toast(editing?'Changes saved':'Saved. It will come up in today’s review.');
+ const wasEdit=editing;editing=null;
+ if(wasEdit){hist.pop();show('detail',{back:1})}else{$('#q').value='';hist=[['words',null]];show('detail',{back:1})}
+};
+$('#cancel').onclick=()=>{editing=null;hist.length?history.back():show('words',{back:1})};
+$('#delBtn').onclick=()=>{const w=words.find(x=>x.id===editing);if(!w)return;
+ if(!confirmTap($('#delBtn'),'Tap again to delete “'+w.word+'”'))return;
+ words=words.filter(x=>x.id!==w.id);save();editing=null;hist=[];toast('Deleted “'+w.word+'”');show('words',{back:1})};
+function confirmTap(b,msg){if(b.dataset.arm==='1'){b.dataset.arm='';return true}const old=b.textContent;b.dataset.arm='1';b.textContent=msg;setTimeout(()=>{b.dataset.arm='';b.textContent=old},3500);return false}
+
+/* ---------- review ---------- */
+let R=null;
+function startReview(){
+ const due=dueList().sort((a,b)=>a.box-b.box||a.due-b.due);
+ const n=+S.n;const pick=due.slice(0,n).sort(()=>Math.random()-.5);
+ R={q:pick.map(w=>w.id),i:0,ok:0,miss:[],extra:false};
+ if(!pick.length)return renderReviewEmpty();
+ renderCard();
+}
+function renderReviewEmpty(){
+ const next=words.length?Math.min(...words.map(w=>w.due)):0;
+ $('#v-review').innerHTML='<div class="card flash"><div class="q serif" style="font-size:24px">All caught up.</div><p class="hint">'+(words.length?'The next word comes back '+when(next)+'.':'Add a word first.')+'</p><div class="row" style="margin-top:18px"><button class="btn alt" id="practice">Practise anyway</button><button class="btn" id="goAdd">Add a word</button></div></div>';
+ $('#goAdd').onclick=()=>openAdd();
+ $('#practice').onclick=()=>{const p=words.slice().sort(()=>Math.random()-.5).slice(0,+S.n);if(!p.length)return;R={q:p.map(w=>w.id),i:0,ok:0,miss:[],extra:true};renderCard()};
+}
+function renderCard(){
+ if(R.i>=R.q.length)return renderDone();
+ const w=words.find(x=>x.id===R.q[R.i]);if(!w){R.i++;return renderCard()}
+ const m=S.mode==='mix'?(Math.random()<.5?'w':'m'):S.mode;R.m=m;
+ const front=m==='w'?'<div class="word">'+esc(w.word)+'</div><p class="hint">What does it mean? Say it in your head first.</p>':'<div class="q">'+esc(w.mean)+'</div><p class="hint">Which word is this'+(w.word.includes(' ')?' (a phrase)':'')+'? It starts with “'+esc(w.word[0])+'”.</p>';
+ $('#v-review').innerHTML='<p class="count">'+(R.i+1)+' of '+R.q.length+(R.extra?' · practice, does not change your schedule':'')+'</p><div class="prog"><i style="width:'+(R.i/R.q.length*100)+'%"></i></div><div class="card flash" id="fc">'+front+'<div id="ans"></div></div><div style="margin-top:14px" id="acts"><button class="btn wide" id="reveal">Show answer</button></div>';
+ $('#reveal').onclick=()=>reveal(w);
+}
+function reveal(w){
+ $('#ans').className='ans';
+ $('#ans').innerHTML=(R.m==='w'?'<p>'+esc(w.mean)+'</p>':'<div class="word">'+esc(w.word)+'</div>')+(w.ex?'<p class="ex" style="margin-top:10px">'+esc(w.ex)+'</p>':'')+'<button class="btn alt" id="spk2" style="min-height:40px;margin-top:12px">🔊 Hear it</button>';
+ $('#spk2').onclick=()=>speak(w.word);
+ $('#acts').innerHTML='<div class="row"><button class="btn bad" id="no">I forgot</button><button class="btn good" id="yes">I knew it</button></div>';
+ $('#no').onclick=()=>grade(w,false);$('#yes').onclick=()=>grade(w,true);
+}
+function grade(w,ok){
+ if(!R.extra){
+  w.seen++;
+  if(ok){w.right++;w.box=Math.min(w.box+1,6);w.due=today()+STEPS[w.box]*DAY}
+  else{w.box=0;w.due=today()+DAY}
+  save();
+ }
+ ok?R.ok++:R.miss.push(w.id);R.i++;renderCard();
+}
+function renderDone(){
+ const miss=R.miss.map(id=>words.find(w=>w.id===id)).filter(Boolean);
+ $('#v-review').innerHTML='<div class="card flash"><div class="q serif" style="font-size:26px">'+(R.ok===R.q.length?'Perfect.':'Session done.')+'</div><p>You recalled '+R.ok+' of '+R.q.length+'.</p>'+(miss.length?'<div class="ans"><h3 style="font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:0 0 6px">Coming back tomorrow</h3>'+miss.map(w=>'<p><b class="serif">'+esc(w.word)+'</b>: '+esc(w.mean)+'</p>').join('')+'</div>':'')+'<div class="row" style="margin-top:18px">'+(dueList().length&&!R.extra?'<button class="btn" id="more">Keep going ('+dueList().length+' left)</button>':'')+'<button class="btn alt" id="home">Back to words</button></div></div>';
+ $('#home').onclick=()=>show('words');if($('#more'))$('#more').onclick=startReview;
+}
+
+/* ---------- more ---------- */
+function renderMore(){
+ const k=words.filter(w=>w.box>=6).length;
+ $('#stats').innerHTML='<div><b>'+words.length+'</b><span>words</span></div><div><b>'+(words.length-k)+'</b><span>still learning</span></div><div><b>'+k+'</b><span>mastered</span></div>';
+ $('#s-n').value=S.n;$('#s-mode').value=S.mode;$('#s-theme').value=S.theme;
+ $('#lastBk').textContent=S.lastBackup?'Last backup: '+new Date(S.lastBackup).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'}):'No backup saved yet.';
+}
+$('#s-n').onchange=e=>{S.n=e.target.value;saveS()};
+$('#s-mode').onchange=e=>{S.mode=e.target.value;saveS()};
+$('#s-theme').onchange=e=>{S.theme=e.target.value;document.documentElement.dataset.theme=S.theme;saveS()};
+$('#exp').onclick=async()=>{
+ const data=JSON.stringify({app:'wordbank',version:1,saved:new Date().toISOString(),words},null,1);
+ const name='WordBank_backup_'+new Date().toISOString().slice(0,10)+'.json';
+ const file=new File([data],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Word Bank backup'});S.lastBackup=Date.now();saveS();renderMore();return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ S.lastBackup=Date.now();saveS();renderMore();toast('Backup saved to Downloads');
+};
+$('#impB').onclick=()=>$('#impF').click();
+$('#impF').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text());const L=Array.isArray(d)?d:d.words;if(!Array.isArray(L))throw 0;
+  let add=0,upd=0;
+  for(const x of L){if(!x||!x.word||!x.mean)continue;const ex=words.find(w=>norm(w.word)===norm(x.word));
+   const clean={id:x.id||uid(),word:String(x.word),mean:String(x.mean),ex:String(x.ex||''),pos:String(x.pos||''),say:String(x.say||''),src:String(x.src||''),syn:String(x.syn||''),tags:Array.isArray(x.tags)?x.tags.map(String):[],box:+x.box||0,due:+x.due||today(),added:+x.added||Date.now(),seen:+x.seen||0,right:+x.right||0,star:!!x.star};
+   if(ex){if((clean.seen>ex.seen)||(clean.added>ex.added&&clean.mean!==ex.mean)){Object.assign(ex,clean,{id:ex.id});upd++}}else{words.push(clean);add++}}
+  save();renderMore();toast('Restored: '+add+' new, '+upd+' updated');
+ }catch{toast('That file is not a Word Bank backup')}
+};
+$('#rmStarter').onclick=()=>{const L=words.filter(w=>(w.tags||[]).includes('starter')&&w.seen===0&&!w.star);if(!L.length)return toast('No unreviewed starter words left');
+ if(!confirmTap($('#rmStarter'),'Tap again to remove '+L.length+' words'))return;
+ words=words.filter(w=>!L.includes(w));save();renderMore();toast('Removed '+L.length+' starter words')};
+
+/* ---------- nav ---------- */
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{hist=[];if(b.dataset.v==='add')return openAdd();editing=null;show(b.dataset.v,{back:1})};
+window.addEventListener('popstate',()=>{if(hist.length)goBack()});
+show('words',{back:1});
+// remind to back up when many new words since the last backup
+setTimeout(()=>{const n=words.filter(w=>w.added>(S.lastBackup||0)&&!(w.tags||[]).includes('starter')).length;if(n>=10)toast(n+' words since your last backup. Save one in More.')},1500);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
